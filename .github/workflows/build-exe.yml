@@ -36,8 +36,8 @@ jobs:
       - name: Self-test the executable
         shell: pwsh
         run: |
-          ./dist/OpenRevu.exe --selftest
-          if ($LASTEXITCODE -ne 0) { throw "self-test failed with exit code $LASTEXITCODE" }
+          $p = Start-Process -FilePath ./dist/OpenRevu.exe -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "self-test failed with exit code $($p.ExitCode)" }
 
       - uses: actions/upload-artifact@v4
         with:
