@@ -1,0 +1,46 @@
+name: build-exe
+
+# Builds a single-file Windows executable (no installer, no Python needed).
+# Run it from the Actions tab ("Run workflow") or from the command line:
+#   gh workflow run build-exe.yml
+on:
+  workflow_dispatch:
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install ".[fill]" pyinstaller
+
+      - name: Build the single-file executable
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name OpenRevu
+          --collect-all PyQt5
+          --hidden-import PyQt5.QtSvg
+          --hidden-import PyQt5.QtPrintSupport
+          --hidden-import scipy.ndimage
+          --add-data "openrevu/icons_svg;openrevu/icons_svg"
+          --exclude-module tkinter
+          packaging/run_openrevu.py
+
+      - name: Self-test the executable
+        shell: pwsh
+        run: |
+          ./dist/OpenRevu.exe --selftest
+          if ($LASTEXITCODE -ne 0) { throw "self-test failed with exit code $LASTEXITCODE" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenRevu-windows-exe
+          path: dist/OpenRevu.exe
+          if-no-files-found: error
